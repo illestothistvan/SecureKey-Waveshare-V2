@@ -83,6 +83,7 @@ void pollTouch() {
     tStartTime = millis();
     listVelocity = 0;   // kill inertia on new touch
     lastActivityMs = millis();   // refresh idle timer for auto-lock
+    if (current == SCR_MOUSE) mouseTouchStart((int16_t)x);
   }
   else if (active && touching) {
     // ── Touch continues ──────────────────────────────────
@@ -118,6 +119,7 @@ void pollTouch() {
     // ── Touch released ────────────────────────────────────
     touching = false;
     seenDown = 0; seenUp = 0;      // clean slate for the next touch
+    if (current == SCR_MOUSE) mouseTouchEnd();
     int16_t totalDx = (int16_t)tCurX - (int16_t)tStartX;
     int16_t totalDy = (int16_t)tCurY - (int16_t)tStartY;
 
