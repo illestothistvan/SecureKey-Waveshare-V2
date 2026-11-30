@@ -413,6 +413,22 @@ void hidBleReturn() {
 #endif
 }
 
+void hidBleMouseMove(int8_t dx, int8_t dy, int8_t wheel) {
+#if HID_BLE_ENABLE
+  if (!active || !kb.isConnected()) return;
+  kb.mouseMove(dx, dy, wheel);
+#else
+  (void)dx; (void)dy; (void)wheel;
+#endif
+}
+
+void hidBleMouseClick() {
+#if HID_BLE_ENABLE
+  if (!active || !kb.isConnected()) return;
+  kb.mouseClick(0x01);
+#endif
+}
+
 // Is BLE currently active (advertising or connected)?  Lets the main loop
 // manage the radio live (toggle on/off, 5-min block window) without rebooting.
 int hidBleStarted() {

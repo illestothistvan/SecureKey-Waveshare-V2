@@ -129,7 +129,7 @@ This branch has been compile-tested with Arduino IDE 2.3.x and Arduino-ESP32 2.0
 | `esp32` boards core | **2.0.16** | Boards Manager — do **not** use 3.x |
 | Arduino_GFX | a version containing `Arduino_CO5300` | Waveshare bundle or Library Manager |
 | NimBLE‑Arduino | **1.4.3** | Library Manager — do **not** use 2.x |
-| ESP32 BLE Keyboard (T‑vK) | latest | GitHub repository *(+ 2 small patches, below)* |
+| ESP32 BLE Keyboard (T‑vK) | latest | GitHub repository *(+ 3 small patches, below)* |
 | Adafruit NeoPixel | latest | Library Manager |
 
 Add this Boards Manager URL first (**File → Preferences → Additional URLs**):
@@ -137,7 +137,7 @@ Add this Boards Manager URL first (**File → Preferences → Additional URLs**)
 https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 ```
 
-### 2. Install and patch the BLE keyboard library (two one-line edits)
+### 2. Install and patch the BLE keyboard library
 
 The stock **ESP32 BLE Keyboard** ships with the heavyweight Bluedroid backend and MITM‑required pairing, which break USB+BLE coexistence and silent‑fail on Windows/Android. In your `…/Arduino/libraries/ESP32_BLE_Keyboard/` copy:
 
@@ -149,7 +149,18 @@ The stock **ESP32 BLE Keyboard** ships with the heavyweight Bluedroid backend an
 // BleKeyboard.cpp  (inside begin(), the USE_NIMBLE branch)
 - BLEDevice::setSecurityAuth(true, true, true);
 + BLEDevice::setSecurityAuth(true, false, true);   // SC "Just Works" pairing
+
+// BleKeyboard.h / BleKeyboard.cpp
+// Add a composite HID mouse report (report ID 3) and expose:
+//   void mouseMove(int8_t x, int8_t y, int8_t wheel);
+//   void mouseClick(uint8_t button);
+// The mouse report must be part of the same HID service as the keyboard.
 ```
+
+The `Mouse` tile uses one-finger motion for pointer movement, a tap for a
+left click, and two-finger vertical motion for natural scrolling. The BLE
+keyboard library must therefore expose the composite mouse report described
+above; USB mouse support is provided by the ESP32 TinyUSB core.
 
 If the downloaded SecureKey archive does not contain a `libraries/` folder, install the libraries manually into:
 
@@ -267,8 +278,8 @@ The UI is hand‑drawn into a **double‑buffered canvas** in PSRAM and flushed 
 ├── theme.h                  Palette, layout constants, PassRecord + ListItem structs, capacity
 ├── pin_config.h             Board pin map (display, touch, LED, USB)
 │
-├── hid_usb.cpp              USB-HID keyboard (TinyUSB)            ← isolated translation unit
-├── hid_ble.cpp              BLE-HID keyboard (NimBLE) + @ fix     ← isolated translation unit
+├── hid_usb.cpp              USB-HID keyboard + mouse (TinyUSB)    ← isolated translation unit
+├── hid_ble.cpp              BLE-HID keyboard + mouse (NimBLE)     ← isolated translation unit
 │
 ├── storage.ino             FFat binary DB: append/load/delete/update/seed
 ├── touch_input.ino         CST820 reader + tap/drag/swipe/long-press state machine
@@ -278,6 +289,7 @@ The UI is hand‑drawn into a **double‑buffered canvas** in PSRAM and flushed 
 ├── screen_lock.ino         Branded lock screen
 ├── screen_pin.ino          4-digit keypad + lockout countdown
 ├── screen_home.ino         Home grid + drag-to-reorder
+├── screen_mouse.ino        Touchpad-style mouse controller
 ├── screen_list.ino         Virtual-scroll list + inline search + favorites
 ├── screen_detail.ino       Entry detail + Edit/Fav/Delete + tap-to-type
 ├── screen_add.ino          Multi-step add / edit form

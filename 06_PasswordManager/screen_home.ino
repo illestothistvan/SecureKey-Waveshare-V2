@@ -5,6 +5,8 @@
 //   │ Passwords│  Add New │
 //   ├──────────┼──────────┤
 //   │Favorites │ Settings │
+//   ├──────────┼──────────┤
+//   │   Mouse  │          │
 //   └──────────┴──────────┘
 //
 //  Long-press any tile to enter REORDER mode (like arranging apps on a
@@ -15,16 +17,17 @@
 
 struct HomeMenuItem { const char *label; Screen target; uint8_t iconType; };
 
-#define HOME_N 4
+#define HOME_N 5
 const HomeMenuItem HOME_ITEMS[HOME_N] = {
   { "Passwords",  SCR_LIST,     0 },
   { "Add New",    SCR_ADD,      2 },
   { "Favorites",  SCR_LIST,     6 },   // iconType 6 → opens list in favorites-only mode
   { "Settings",   SCR_SETTINGS, 3 },
+  { "Mouse",      SCR_MOUSE,    7 },
 };
 
 // Per-ITEM accent colour (follows the item as it moves between slots).
-static const uint16_t HOME_ACCENT[HOME_N] = { 0x0000, 0x362B, 0xF2CD, 0x9ADE };
+static const uint16_t HOME_ACCENT[HOME_N] = { 0x0000, 0x362B, 0xF2CD, 0x9ADE, 0x2DD5 };
 
 // ── Slot ↔ item mapping (the user-arranged order) ────────────
 static uint8_t homeOrder[HOME_N] = { 0, 1, 2, 3 };   // homeOrder[slot] = item
@@ -39,7 +42,7 @@ static int16_t homeDragX = 0, homeDragY = 0;   // finger position while dragging
 #define HOME_GAP     14
 #define HOME_TOP     (STATUS_H + 62)     // leaves room for the header
 #define HOME_TILE_W  ((LCD_WIDTH - 2*SAFE_PAD - HOME_GAP) / 2)   // 161
-#define HOME_TILE_H  158
+#define HOME_TILE_H  102
 #define HOME_BIG     64       // icon footprint inside a tile
 
 // DONE button (top-right, only in reorder mode)
@@ -113,6 +116,14 @@ static void drawHomeIcon(int16_t cx, int16_t cy, uint8_t type, uint16_t bg) {
       drawHeart(cx, cy, 22, true, C_WHITE, bg);
       break;
     }
+    case 7: { // touchpad
+      gfx->drawRoundRect(cx - 27, cy - 21, 54, 42, 6, C_WHITE);
+      gfx->drawRoundRect(cx - 26, cy - 20, 52, 40, 5, C_WHITE);
+      gfx->drawFastHLine(cx - 19, cy + 8, 38, bg);
+      gfx->drawFastVLine(cx, cy + 8, 8, C_WHITE);
+      gfx->drawFastVLine(cx + 1, cy + 8, 8, C_WHITE);
+      break;
+    }
   }
 }
 
@@ -128,16 +139,16 @@ static void drawHomeTileAt(int16_t x, int16_t y, uint8_t item,
 
   // Icon on a duotone disc tinted with the item's accent colour
   int16_t icx = x + HOME_TILE_W / 2;
-  int16_t icy = y + HOME_TILE_H / 2 - 16;
+  int16_t icy = y + HOME_TILE_H / 2 - 10;
   uint16_t disc = lerp565(C_BLACK, ac, pressed ? 150 : 100);
-  gfx->fillCircle(icx, icy, 42, disc);
-  gfx->drawCircle(icx, icy, 42, ac);
+  gfx->fillCircle(icx, icy, 30, disc);
+  gfx->drawCircle(icx, icy, 30, ac);
   drawHomeIcon(icx, icy, HOME_ITEMS[item].iconType, disc);
 
   // Label centered near the bottom + short accent underline
-  textCenter(y + HOME_TILE_H - 40, HOME_ITEMS[item].label, 2, C_WHITE,
+  textCenter(y + HOME_TILE_H - 27, HOME_ITEMS[item].label, 2, C_WHITE,
              x + HOME_TILE_W / 2);
-  gfx->fillRoundRect(icx - 14, y + HOME_TILE_H - 16, 28, 3, 1, ac);
+  gfx->fillRoundRect(icx - 14, y + HOME_TILE_H - 10, 28, 3, 1, ac);
 
   // Editable hint — three "grip" dots in the top-left corner
   if (editable) {

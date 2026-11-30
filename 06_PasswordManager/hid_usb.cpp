@@ -17,7 +17,9 @@
 #if HID_USB_ENABLE
   #include <USB.h>
   #include <USBHIDKeyboard.h>
+  #include <USBHIDMouse.h>
   static USBHIDKeyboard kb;
+  static USBHIDMouse mouse;
   static bool started = false;
   extern "C" bool tud_mounted(void);
 
@@ -59,6 +61,7 @@ void hidUsbBegin() {
     // USB CDC On Boot = Enabled. No re-enumeration hack needed.
     Serial.println("[USB] Keyboard.begin() + USB.begin()");
     kb.begin();
+    mouse.begin();
     USB.productName("Magic Keyboard");
     USB.manufacturerName("Apple");
     USB.begin();
@@ -178,6 +181,22 @@ void hidUsbReturn() {
   delay(60);
   kb.write(KEY_RETURN);
 #else
+#endif
+}
+
+void hidUsbMouseMove(int8_t dx, int8_t dy, int8_t wheel) {
+#if HID_USB_ENABLE
+  if (!started || !tud_mounted()) return;
+  mouse.move(dx, dy, wheel, 0);
+#else
+  (void)dx; (void)dy; (void)wheel;
+#endif
+}
+
+void hidUsbMouseClick() {
+#if HID_USB_ENABLE
+  if (!started || !tud_mounted()) return;
+  mouse.click(MOUSE_LEFT);
 #endif
 }
 
