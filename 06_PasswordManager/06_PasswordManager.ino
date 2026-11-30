@@ -271,6 +271,10 @@ void drawFlash();     void onTapFlash(int16_t,int16_t);
 void drawDevices();   void onTapDevices(int16_t,int16_t);   void devicesInit();
 void drawAll();
 void drawStatusBar();
+void batteryInit();
+bool batteryUpdate();
+bool batteryAvailable();
+uint8_t batteryPercent();
 void showCryptoProgress(const char *message);
 void pollTouch();
 void popToLock();
@@ -772,6 +776,7 @@ void setup() {
   led.begin();  led.setBrightness(40);  led.clear(); led.show();
 
   initWaveshareV2Board();
+  batteryInit();
 
   if (!gfx->begin()) {
     // The PSRAM double-buffer canvas could not initialise — almost always
@@ -991,6 +996,21 @@ void loop() {
   // LED auto-clear
   if (ledClearAt && millis() > ledClearAt) {
     led.clear(); led.show(); ledClearAt = 0;
+  }
+
+  // Refresh the fuel-gauge reading periodically without adding I2C traffic
+  // to every status-bar redraw.
+  static uint32_t lastBatteryMs = 0;
+  if (millis() - lastBatteryMs >= 10000UL) {
+    lastBatteryMs = millis();
+    bool wasAvailable = batteryAvailable();
+    uint8_t wasPercent = batteryPercent();
+    batteryUpdate();
+    if (current != SCR_FLASH &&
+        (wasAvailable != batteryAvailable() || wasPercent != batteryPercent())) {
+      drawStatusBar();
+      flushScreen();
+    }
   }
 
   // Touch ~60 Hz

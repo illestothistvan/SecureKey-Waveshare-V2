@@ -164,10 +164,32 @@ void drawStatusBar() {
                     : C_GRAY_3;
   drawBleIcon(ble_x, ble_y, bleCol);
 
+  // Battery icon and percentage are shown immediately before Bluetooth when
+  // the AXP2101 reports a physically present battery.
+  int16_t battery_x = ble_x - 38;
+  if (batteryAvailable()) {
+    const uint16_t batteryCol = C_BLUE;
+    const int16_t bx = battery_x;
+    const int16_t by = (STATUS_H - 14) / 2;
+    gfx->drawRoundRect(bx, by, 22, 14, 3, batteryCol);
+    gfx->fillRect(bx + 22, by + 4, 3, 6, batteryCol);
+    int16_t fill = (int16_t)(16UL * batteryPercent() / 100UL);
+    if (fill > 0) gfx->fillRoundRect(bx + 3, by + 3, fill, 8, 2, batteryCol);
+
+    char batteryText[6];
+    snprintf(batteryText, sizeof(batteryText), "%u%%", batteryPercent());
+    gfx->setTextSize(2); gfx->setTextColor(batteryCol);
+    int16_t x1, y1; uint16_t tw, th;
+    gfx->getTextBounds(batteryText, 0, 0, &x1, &y1, &tw, &th);
+    gfx->setCursor(bx - 6 - (int16_t)tw, (STATUS_H - 16) / 2);
+    gfx->print(batteryText);
+  }
+
   // WiFi indicator — blue "WiFi" when the import portal is live.
   if (wifiPortalActive()) {
     gfx->setTextSize(1); gfx->setTextColor(C_BLUE);
-    gfx->setCursor(ble_x - 38, (STATUS_H - 8) / 2);
+    int16_t wifi_x = batteryAvailable() ? battery_x - 72 : ble_x - 38;
+    gfx->setCursor(wifi_x, (STATUS_H - 8) / 2);
     gfx->print("WiFi");
   }
 
@@ -175,8 +197,8 @@ void drawStatusBar() {
   // which has its own big branding).
   if (current != SCR_LOCK) {
     gfx->fillCircle(SAFE_PAD + 4, STATUS_H / 2 - 1, 4, C_BLUE);
-    gfx->setTextSize(1); gfx->setTextColor(C_GRAY_5);
-    gfx->setCursor(SAFE_PAD + 15, (STATUS_H - 8) / 2);
+    gfx->setTextSize(2); gfx->setTextColor(C_GRAY_5);
+    gfx->setCursor(SAFE_PAD + 15, (STATUS_H - 16) / 2);
     gfx->print("SecureKey");
   }
 
