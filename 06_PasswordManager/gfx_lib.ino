@@ -178,17 +178,17 @@ void drawStatusBar() {
 
     char batteryText[6];
     snprintf(batteryText, sizeof(batteryText), "%u%%", batteryPercent());
-    gfx->setTextSize(1); gfx->setTextColor(batteryCol);
+    gfx->setTextSize(2); gfx->setTextColor(batteryCol);
     int16_t x1, y1; uint16_t tw, th;
     gfx->getTextBounds(batteryText, 0, 0, &x1, &y1, &tw, &th);
-    gfx->setCursor(bx - 6 - (int16_t)tw, (STATUS_H - 8) / 2);
+    gfx->setCursor(bx - 6 - (int16_t)tw, (STATUS_H - 16) / 2);
     gfx->print(batteryText);
   }
 
   // WiFi indicator — blue "WiFi" when the import portal is live.
   if (wifiPortalActive()) {
     gfx->setTextSize(1); gfx->setTextColor(C_BLUE);
-    int16_t wifi_x = batteryAvailable() ? battery_x - 44 : ble_x - 38;
+    int16_t wifi_x = batteryAvailable() ? battery_x - 72 : ble_x - 38;
     gfx->setCursor(wifi_x, (STATUS_H - 8) / 2);
     gfx->print("WiFi");
   }
