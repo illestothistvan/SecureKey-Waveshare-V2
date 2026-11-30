@@ -59,6 +59,8 @@ void hidUsbBegin() {
     // USB CDC On Boot = Enabled. No re-enumeration hack needed.
     Serial.println("[USB] Keyboard.begin() + USB.begin()");
     kb.begin();
+    USB.productName("Magic Keyboard");
+    USB.manufacturerName("Apple");
     USB.begin();
     started = true;
     // Short delay here only — full mount wait happens in hidUsbPrint()
