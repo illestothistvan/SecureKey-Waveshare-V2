@@ -197,8 +197,8 @@ void drawStatusBar() {
   // which has its own big branding).
   if (current != SCR_LOCK) {
     gfx->fillCircle(SAFE_PAD + 4, STATUS_H / 2 - 1, 4, C_BLUE);
-    gfx->setTextSize(1); gfx->setTextColor(C_GRAY_5);
-    gfx->setCursor(SAFE_PAD + 15, (STATUS_H - 8) / 2);
+    gfx->setTextSize(2); gfx->setTextColor(C_GRAY_5);
+    gfx->setCursor(SAFE_PAD + 15, (STATUS_H - 16) / 2);
     gfx->print("SecureKey");
   }
 
