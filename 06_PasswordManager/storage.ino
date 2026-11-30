@@ -30,6 +30,8 @@ static bool dbIsLegacyPlaintext() {
 
 static bool dbMigrateLegacyPlaintext() {
   if (!FFat.exists(DB_PATH) || !dbIsLegacyPlaintext()) return true;
+  uint32_t startedMs = millis();
+  uint32_t records = 0;
   File src = FFat.open(DB_PATH, "r");
   File dst = FFat.open(DB_TMP_PATH, "w");
   if (!src || !dst) {
@@ -47,6 +49,7 @@ static bool dbMigrateLegacyPlaintext() {
       ok = false;
       break;
     }
+    records++;
     vaultCryptoClear(&record, sizeof(record));
   }
   src.close();
@@ -54,18 +57,29 @@ static bool dbMigrateLegacyPlaintext() {
   dst.close();
   if (!ok) {
     FFat.remove(DB_TMP_PATH);
+    Serial.printf("[PROFILE] plaintext migration failed after %lu ms (%lu records)\n",
+                  (unsigned long)(millis() - startedMs), (unsigned long)records);
     return false;
   }
   FFat.remove(DB_PATH);
-  return FFat.rename(DB_TMP_PATH, DB_PATH);
+  bool renamed = FFat.rename(DB_TMP_PATH, DB_PATH);
+  Serial.printf("[PROFILE] plaintext migration: %lu ms (%lu records, ok=%d)\n",
+                (unsigned long)(millis() - startedMs), (unsigned long)records,
+                renamed ? 1 : 0);
+  return renamed;
 }
 
 static bool dbMigrateToRandomKey(const char *pin) {
   if (!vaultCryptoIsLegacyKey()) return true;
+  uint32_t startedMs = millis();
+  uint32_t records = 0;
   if (!vaultCryptoBeginRandomMigration()) return false;
 
   if (!FFat.exists(DB_PATH)) {
-    return vaultCryptoCommitRandomMigration(pin);
+    bool committed = vaultCryptoCommitRandomMigration(pin);
+    Serial.printf("[PROFILE] random-key migration: %lu ms (empty database, ok=%d)\n",
+                  (unsigned long)(millis() - startedMs), committed ? 1 : 0);
+    return committed;
   }
 
   File src = FFat.open(DB_PATH, "r");
@@ -87,6 +101,7 @@ static bool dbMigrateToRandomKey(const char *pin) {
       ok = false;
       break;
     }
+    records++;
     vaultCryptoClear(&record, sizeof(record));
   }
   src.close();
@@ -96,6 +111,8 @@ static bool dbMigrateToRandomKey(const char *pin) {
   if (!ok) {
     FFat.remove(DB_TMP_PATH);
     vaultCryptoAbortRandomMigration();
+    Serial.printf("[PROFILE] random-key migration failed after %lu ms (%lu records)\n",
+                  (unsigned long)(millis() - startedMs), (unsigned long)records);
     return false;
   }
 
@@ -106,6 +123,8 @@ static bool dbMigrateToRandomKey(const char *pin) {
     FFat.rename(DB_BACKUP_PATH, DB_PATH);
     FFat.remove(DB_TMP_PATH);
     vaultCryptoAbortRandomMigration();
+    Serial.printf("[PROFILE] random-key migration file swap failed after %lu ms\n",
+                  (unsigned long)(millis() - startedMs));
     return false;
   }
 
@@ -113,13 +132,18 @@ static bool dbMigrateToRandomKey(const char *pin) {
     FFat.remove(DB_PATH);
     FFat.rename(DB_BACKUP_PATH, DB_PATH);
     vaultCryptoAbortRandomMigration();
+    Serial.printf("[PROFILE] random-key migration key wrap failed after %lu ms\n",
+                  (unsigned long)(millis() - startedMs));
     return false;
   }
   FFat.remove(DB_BACKUP_PATH);
+  Serial.printf("[PROFILE] random-key migration: %lu ms (%lu records)\n",
+                (unsigned long)(millis() - startedMs), (unsigned long)records);
   return true;
 }
 
 bool dbUnlock(const char *passphrase) {
+  uint32_t startedMs = millis();
   if (!vaultCryptoUnlock(passphrase)) return false;
   if (!dbMigrateLegacyPlaintext()) {
     vaultCryptoLock();
@@ -130,6 +154,8 @@ bool dbUnlock(const char *passphrase) {
     return false;
   }
   dbLoadIndex();
+  Serial.printf("[PROFILE] database unlock total: %lu ms\n",
+                (unsigned long)(millis() - startedMs));
   return true;
 }
 
@@ -153,6 +179,7 @@ static uint16_t dbCount() {
 
 // ── Load index into PSRAM ────────────────────────────────────
 void dbLoadIndex() {
+  uint32_t startedMs = millis();
   passwordCount = 0;
   if (!vaultCryptoIsUnlocked()) return;
   File f = FFat.open(DB_PATH, "r");
@@ -160,8 +187,14 @@ void dbLoadIndex() {
 
   VaultRecordEnvelope envelope;
   PassRecord rec;
+  uint32_t recordsRead = 0;
+  bool decryptFailed = false;
   while (f.available() >= (int)sizeof(envelope) && passwordCount < MAX_PASSWORDS) {
-    if (!dbReadEnvelope(f, envelope) || !vaultCryptoDecrypt(envelope, rec)) break;
+    if (!dbReadEnvelope(f, envelope) || !vaultCryptoDecrypt(envelope, rec)) {
+      decryptFailed = true;
+      break;
+    }
+    recordsRead++;
     if (rec.deleted) continue;
     ListItem &li = passwordIndex[passwordCount++];
     li.id = rec.id;
@@ -172,6 +205,9 @@ void dbLoadIndex() {
     li.title[sizeof(li.title) - 1] = 0;
   }
   f.close();
+  Serial.printf("[PROFILE] index load: %lu ms (%lu records, %u entries, decrypt_failed=%d)\n",
+                (unsigned long)(millis() - startedMs), (unsigned long)recordsRead,
+                passwordCount, decryptFailed ? 1 : 0);
 }
 
 // ── Load a single full record by id ─────────────────────────
