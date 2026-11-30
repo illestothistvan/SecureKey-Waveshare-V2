@@ -11,6 +11,7 @@ constexpr size_t VAULT_NONCE_SIZE = 12;
 constexpr size_t VAULT_TAG_SIZE = 16;
 // Calibrated for the ESP32-S3 hardware to keep PIN unlock near one second.
 constexpr unsigned VAULT_KDF_ITERATIONS = 10000;
+constexpr unsigned VAULT_LEGACY_KDF_ITERATIONS = 100000;
 
 struct __attribute__((packed)) VaultRecordEnvelope {
   uint32_t magic;
