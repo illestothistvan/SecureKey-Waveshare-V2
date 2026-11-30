@@ -18,6 +18,8 @@
  *  Capacity: up to 30,000 passwords (MAX_PASSWORDS in theme.h).
  * ─────────────────────────────────────────────────────────────────────
  */
+#include <stdint.h>
+
 // ── HID configuration ───────────────────────────────────────────────
 //
 //   USB and BLE HID live in separate .cpp files (hid_usb.cpp,
@@ -60,6 +62,10 @@ extern "C" {
   void hidBleReadvertise();           // restart advertising after a disconnect
   void hidBleReturn();                // send Return key over BLE
   void hidUsbReturn();                // send Return key over USB
+  void hidBleMouseMove(int8_t dx, int8_t dy, int8_t wheel);
+  void hidBleMouseClick();
+  void hidUsbMouseMove(int8_t dx, int8_t dy, int8_t wheel);
+  void hidUsbMouseClick();
 }
 
 #include <Arduino.h>
@@ -213,6 +219,7 @@ bool     touching    = false;
 uint16_t tStartX, tStartY, tCurX, tCurY;
 uint32_t tStartTime  = 0;
 bool     isDrag      = false;
+uint8_t  touchContacts = 0;
 const int16_t DRAG_THRESHOLD = 14;
 
 // Password DB
@@ -266,6 +273,10 @@ void addInit();
 void addEditInit(const PassRecord &rec);
 void detailInit();
 void drawSettings();void onTapSettings(int16_t,int16_t);
+void drawMouse();   void onTapMouse(int16_t,int16_t);
+void mouseTouchStart(int16_t x);
+void mouseTouchEnd();
+void onMouseDrag(int16_t dx, int16_t dy, bool twoFinger);
 void drawChgPin();    void onTapChgPin(int16_t,int16_t);    void chgPinInit();
 void drawFlash();     void onTapFlash(int16_t,int16_t);
 void drawDevices();   void onTapDevices(int16_t,int16_t);   void devicesInit();
@@ -346,6 +357,7 @@ void drawAll() {
     case SCR_FLASH:       drawFlash();     break;
     case SCR_WIFI:        drawWifi();      break;
     case SCR_DEVICES:     drawDevices();   break;
+    case SCR_MOUSE:       drawMouse();     break;
     default:                               break;
   }
 }
@@ -369,6 +381,7 @@ void dispatchTap(int16_t tx, int16_t ty) {
     case SCR_FLASH:       onTapFlash(tx, ty);      break;
     case SCR_WIFI:        onTapWifi(tx, ty);       break;
     case SCR_DEVICES:     onTapDevices(tx, ty);    break;
+    case SCR_MOUSE:       onTapMouse(tx, ty);      break;
     default:                                       break;
   }
 }

@@ -13,6 +13,7 @@ uint8_t ftReadReg(uint8_t r) {
 
 bool ftReadTouch(uint16_t &x, uint16_t &y) {
   uint8_t n = ftReadReg(0x02);
+  touchContacts = n;
   if (n == 0 || n > 5) return false;
   Wire.beginTransmission((uint8_t)CST820_ADDR);
   Wire.write(0x03);
@@ -26,7 +27,10 @@ bool ftReadTouch(uint16_t &x, uint16_t &y) {
   // Garbage guard: a glitched read can report a "touch" outside the panel
   // (raw range goes to 4095; the panel is 368×448). Those phantom points
   // flipped Settings toggles and fired gestures by themselves — reject them.
-  if (x >= LCD_WIDTH || y >= LCD_HEIGHT) return false;
+  if (x >= LCD_WIDTH || y >= LCD_HEIGHT) {
+    touchContacts = 0;
+    return false;
+  }
   return true;
 }
 
@@ -79,6 +83,7 @@ void pollTouch() {
     tStartTime = millis();
     listVelocity = 0;   // kill inertia on new touch
     lastActivityMs = millis();   // refresh idle timer for auto-lock
+    if (current == SCR_MOUSE) mouseTouchStart((int16_t)x);
   }
   else if (active && touching) {
     // ── Touch continues ──────────────────────────────────
@@ -102,6 +107,8 @@ void pollTouch() {
 
     if (current == SCR_HOME && homeIsDragging()) {
       homeDrag(x, y);                 // a tile is following the finger
+    } else if (current == SCR_MOUSE) {
+      onMouseDrag(dx, dy, touchContacts >= 2);
     } else if (isDrag) {
       onDrag(tCurX, tCurY, dx, dy);   // ← live scroll callback
     }
@@ -112,6 +119,7 @@ void pollTouch() {
     // ── Touch released ────────────────────────────────────
     touching = false;
     seenDown = 0; seenUp = 0;      // clean slate for the next touch
+    if (current == SCR_MOUSE) mouseTouchEnd();
     int16_t totalDx = (int16_t)tCurX - (int16_t)tStartX;
     int16_t totalDy = (int16_t)tCurY - (int16_t)tStartY;
 

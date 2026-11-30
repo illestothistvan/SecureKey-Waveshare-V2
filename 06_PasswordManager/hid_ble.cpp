@@ -17,7 +17,7 @@
 #if HID_BLE_ENABLE
   #include <BleKeyboard.h>
   #include <NimBLEDevice.h>
-  static BleKeyboard kb("SecureKey", "techiesms", 100);
+  static BleKeyboard kb("Magic Keyboard", "APPLE", 100);
   static bool everStarted = false;   // kb.begin() may only EVER run once/boot
   static bool active      = false;   // advertising / accepting connections?
   static bool androidFix  = false;   // UK/Android layout: swap @ <-> " keycodes
@@ -410,6 +410,22 @@ void hidBleReturn() {
 #if HID_BLE_ENABLE
   if (!active || !kb.isConnected()) return;
   bleRawKey(KEY_RETURN);
+#endif
+}
+
+void hidBleMouseMove(int8_t dx, int8_t dy, int8_t wheel) {
+#if HID_BLE_ENABLE
+  if (!active || !kb.isConnected()) return;
+  kb.mouseMove(dx, dy, wheel);
+#else
+  (void)dx; (void)dy; (void)wheel;
+#endif
+}
+
+void hidBleMouseClick() {
+#if HID_BLE_ENABLE
+  if (!active || !kb.isConnected()) return;
+  kb.mouseClick(0x01);
 #endif
 }
 

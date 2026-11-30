@@ -45,7 +45,7 @@ const uint8_t SEG7[10] = {
 enum Screen {
   SCR_LOCK,            // branded lock screen
   SCR_PIN,             // 4-digit PIN
-  SCR_HOME,            // home grid (Passwords / Add / Flashlight / Settings)
+  SCR_HOME,            // home grid
   SCR_LIST,            // password list
   SCR_DETAIL,          // password detail
   SCR_SEARCH,          // (vestigial — search merged into list)
@@ -56,6 +56,7 @@ enum Screen {
   SCR_FLASH,           // flashlight (full white)
   SCR_WIFI,            // WiFi captive-portal import (shows AP credentials)
   SCR_DEVICES          // saved BLE devices manager (whitelist)
+  ,SCR_MOUSE           // touchpad-style Bluetooth/USB mouse controller
 };
 
 // ── Password record (256 bytes fixed) ─────────────────────────
