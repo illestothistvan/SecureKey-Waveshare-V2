@@ -66,6 +66,7 @@ To the computer it just looks like someone typing — **no app, no browser exten
 | 🌐 | **Wi‑Fi import/export portal** | Spin up a captive‑portal web app to bulk‑import a CSV (Chrome/Google export auto‑detected) or export your vault — code‑protected. |
 | ✋ | **Drag‑to‑rearrange home** | Long‑press a home tile and drag it, just like arranging apps on a phone. Order persists. |
 | 🅰️ | **Android `@` fix** | One‑tap toggle that fixes the classic US↔UK keycode swap (where `@` types as `"`) on Android hosts. |
+| 🔋 | **Battery status** | Reads the onboard AXP2101 fuel gauge and shows the battery icon plus percentage when a battery is connected. |
 | 🔒 | **Auto‑lock, sleep, factory reset** | Idle auto‑lock, double‑tap‑to‑sleep, PIN‑gated factory wipe, change‑PIN flow. |
 | 🎨 | **Hand‑drawn AMOLED UI** | A custom, double‑buffered graphics UI (no LVGL) tuned for pure‑black AMOLED — glow effects, color avatars, pill toggles. |
 
